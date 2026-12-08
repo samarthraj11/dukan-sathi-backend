@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: dukan-sathi-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/dukaan}
+    username: ${DATABASE_USER:dukaan}
+    password: ${DATABASE_PASSWORD:dukaan}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+server:
+  port: ${PORT:8080}
+dukaan:
+  # Key for onboarding distributors. Admin endpoints are off while this is empty.
+  admin-key: ${ADMIN_KEY:}

@@ -1,0 +1,14 @@
+# Local database only. Production reads DATABASE_URL, DATABASE_USER and DATABASE_PASSWORD.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: dukaan
+      POSTGRES_USER: dukaan
+      POSTGRES_PASSWORD: dukaan
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
