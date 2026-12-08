@@ -14,7 +14,7 @@ docker compose up -d
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
-The `dev` profile adds a test distributor (9000000001, PIN 123456) with 13 products at placeholder prices.
+The `dev` profile adds a test distributor (9000000001, PIN 123456) with 13 products.
 
 ## Use it from the app
 
@@ -29,8 +29,8 @@ adb reverse tcp:8080 tcp:8080
 
 Insert a row in the `distributors` table (Supabase table editor) with just `name` and `phone`. The
 database creates its `join_pin`; give that PIN to shops. They search the name in the app, type the PIN and
-are added. To change the PIN, edit the cell. Add its items in `products` with `distributor_id`, `name`,
-`pack_size` and `bundle_price` (rupees per bundle of 12).
+are added. To change the PIN, edit the cell. Add its items in `products` with `distributor_id`, `name`
+and `pack_size`.
 
 The app has no distributor screens yet. For the distributor in `.env`, `scripts/distributor.py pin` shows
 the join PIN, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
@@ -48,7 +48,7 @@ Tables are created on the first start. Do not use the `dev` profile there: it ad
 public test PIN. Onboard real distributors with the admin call below.
 
 Then, with the server running and `DISTRIBUTOR_*` filled in `.env`, create the distributor and catalogue
-(edit `scripts/products.json` and run it again to change prices):
+(edit `scripts/products.json` and run it again to change the catalogue):
 
 ```bash
 scripts/setup_distributor.py
@@ -65,7 +65,7 @@ scripts/setup_distributor.py
 ## API
 
 Send `Authorization: Bearer <token>` except where marked open. Errors are `{"code", "message"}`.
-Money is whole rupees. Quantities are `peti` and `bundle` (1 peti = 12 bundles = 144 packets).
+There are no prices: they differ from shop to shop and are not built yet. Quantities are `peti` and `bundle` (1 peti = 12 bundles = 144 packets).
 
 | Who | Call | Does |
 |---|---|---|
@@ -84,7 +84,7 @@ Money is whole rupees. Quantities are `peti` and `bundle` (1 peti = 12 bundles =
 | distributor | `GET /api/distributor/join-pin` | PIN to give shops |
 | distributor | `GET /api/distributor/shops` | Shops that added you |
 | distributor | `POST /api/distributor/shops/{shopId}/reject` or `/approve` | Block or unblock a shop |
-| distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Prices, stock, offers |
+| distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Products, stock, offers |
 | distributor | `GET /api/distributor/orders?status=`, `/{id}` | Order inbox |
 | distributor | `POST /api/distributor/orders/{id}/status` `{status}` | CONFIRMED, PACKED, ON_THE_WAY, DELIVERED, REJECTED |
 | platform | `POST /api/admin/distributors` `{name, phone, pin}` with `X-Admin-Key` | Onboard a distributor |
@@ -92,4 +92,4 @@ Money is whole rupees. Quantities are `peti` and `bundle` (1 peti = 12 bundles =
 ## Not built yet
 
 OTP (so anyone can register a number that is not theirs), PIN reset, request rate limits,
-free-bundle offers, ledger and payments, push notifications.
+per-shop prices, free-bundle offers, ledger and payments, push notifications.

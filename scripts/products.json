@@ -1,15 +1,15 @@
 [
-  {"code": "marie70", "name": "Dream Marie", "size": "70 g", "bundlePrice": 120, "stock": "IN", "left": null, "offer": null},
-  {"code": "marie35", "name": "Dream Marie", "size": "35 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": "10+1 free"},
-  {"code": "crackers", "name": "Hamara Crackers", "size": "33 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "butter", "name": "Butter Gold Plus", "size": "31 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "milki", "name": "Milki Bite", "size": "36 g", "bundlePrice": 60, "stock": "LOW", "left": 4, "offer": null},
-  {"code": "orange", "name": "Orange Cream", "size": "29 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "elaichi", "name": "Elaichi Cream", "size": "29 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "choco", "name": "Choco Cream", "size": "29 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "mango", "name": "Mango Cream", "size": "31 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "strawberry", "name": "Strawberry Cream", "size": "29 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "bnw", "name": "Black & White", "size": "31 g", "bundlePrice": 60, "stock": "IN", "left": null, "offer": null},
-  {"code": "chococake", "name": "Choco Cake", "size": "30 g", "bundlePrice": 120, "stock": "IN", "left": null, "offer": null},
-  {"code": "fruitcake", "name": "Fruit Cake", "size": "32 g", "bundlePrice": 120, "stock": "LOW", "left": 3, "offer": null}
+  {"code": "marie70", "name": "Dream Marie", "size": "70 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "marie35", "name": "Dream Marie", "size": "35 g", "stock": "IN", "left": null, "offer": "10+1 free"},
+  {"code": "crackers", "name": "Hamara Crackers", "size": "33 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "butter", "name": "Butter Gold Plus", "size": "31 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "milki", "name": "Milki Bite", "size": "36 g", "stock": "LOW", "left": 4, "offer": null},
+  {"code": "orange", "name": "Orange Cream", "size": "29 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "elaichi", "name": "Elaichi Cream", "size": "29 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "choco", "name": "Choco Cream", "size": "29 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "mango", "name": "Mango Cream", "size": "31 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "strawberry", "name": "Strawberry Cream", "size": "29 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "bnw", "name": "Black & White", "size": "31 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "chococake", "name": "Choco Cake", "size": "30 g", "stock": "IN", "left": null, "offer": null},
+  {"code": "fruitcake", "name": "Fruit Cake", "size": "32 g", "stock": "LOW", "left": 3, "offer": null}
 ]

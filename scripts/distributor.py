@@ -48,7 +48,7 @@ def main(args):
     orders = call("GET", "/api/distributor/orders", token=token)
     if command == "orders":
         for order in orders:
-            print(f"#{order['number']}  {order['shopPhone']}  Rs {order['total']}  {order['status']}")
+            print(f"#{order['number']}  {order['shopPhone']}  {order['pcs']} pcs  {order['status']}")
         return
     match = [o for o in orders if str(o["number"]) == args[1].lstrip("#")]
     if not match:

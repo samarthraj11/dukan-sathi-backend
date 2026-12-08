@@ -5,7 +5,6 @@ import com.dukaansaathi.common.conflict
 import com.dukaansaathi.common.notFound
 import com.dukaansaathi.distributor.ShopLinkService
 import jakarta.validation.Valid
-import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -26,7 +25,6 @@ data class ProductResponse(
     val code: String,
     val name: String,
     val size: String,
-    val bundlePrice: Int,
     val stock: Stock,
     val left: Int?,
     val offer: String?,
@@ -37,7 +35,6 @@ data class ProductRequest(
     @field:NotBlank @field:Size(max = 40) val code: String,
     @field:NotBlank @field:Size(max = 80) val name: String,
     @field:NotBlank @field:Size(max = 20) val size: String,
-    @field:Min(1) @field:Max(100_000) val bundlePrice: Int,
     val stock: Stock = Stock.IN,
     @field:Min(0) val left: Int? = null,
     @field:Size(max = 60) val offer: String? = null,
@@ -45,7 +42,7 @@ data class ProductRequest(
 )
 
 private fun Product.toResponse() =
-    ProductResponse(id!!, code, name, packSize, bundlePrice, stock, stockLeft, offer, active)
+    ProductResponse(id!!, code, name, packSize, stock, stockLeft, offer, active)
 
 @RestController
 class CatalogueController(private val products: ProductRepository, private val links: ShopLinkService) {
@@ -66,11 +63,11 @@ class CatalogueController(private val products: ProductRepository, private val l
         if (products.existsByDistributorIdAndCode(distributorId, body.code)) {
             throw conflict("duplicate_code", "A product with this code already exists")
         }
-        val product = Product(distributorId, body.code, body.name, body.size, body.bundlePrice)
+        val product = Product(distributorId, body.code, body.name, body.size)
         return products.save(product.apply(body)).toResponse()
     }
 
-    /** Changes price, stock or offer without a new app release. The code never changes. */
+    /** Changes stock or offer without a new app release. The code never changes. */
     @PutMapping("/api/distributor/products/{id}")
     @Transactional
     fun update(
@@ -86,7 +83,6 @@ class CatalogueController(private val products: ProductRepository, private val l
     private fun Product.apply(body: ProductRequest) = also {
         name = body.name
         packSize = body.size
-        bundlePrice = body.bundlePrice
         stock = body.stock
         stockLeft = body.left
         offer = body.offer

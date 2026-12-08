@@ -34,7 +34,7 @@ data class OrderSummary(
     val shopName: String?,
     val shopPhone: String?,
     val status: OrderStatus,
-    val total: Int,
+    val pcs: Int,
     val placedAt: Instant,
 )
 
@@ -42,19 +42,15 @@ data class OrderLine(
     val productId: Long,
     val name: String,
     val size: String,
-    val bundlePrice: Int,
     val peti: Int,
     val bundle: Int,
     val pcs: Int,
-    val lineTotal: Int,
 )
 
 data class OrderStep(val status: OrderStatus, val at: Instant)
 
 data class OrderDetail(
     val order: OrderSummary,
-    val subtotal: Int,
-    val gst: Int,
     val items: List<OrderLine>,
     val history: List<OrderStep>,
 )

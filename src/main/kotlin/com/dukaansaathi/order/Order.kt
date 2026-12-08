@@ -32,16 +32,13 @@ class Order(
     var shopId: Long?,
     var requestId: UUID,
     var number: Int,
-    var subtotal: Int,
-    var gst: Int,
-    var total: Int,
     var placedAt: Instant,
     @Enumerated(EnumType.STRING) var status: OrderStatus = OrderStatus.PLACED,
     @Version var version: Long = 0,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
-/** Name and price are copied, so later catalogue changes never rewrite an old order. */
+/** Name and size are copied, so later catalogue changes never rewrite an old order. */
 @Entity
 @Table(name = "order_items")
 class OrderItem(
@@ -49,10 +46,8 @@ class OrderItem(
     var productId: Long,
     var name: String,
     var packSize: String,
-    var bundlePrice: Int,
     var peti: Int,
     var bundle: Int,
-    var lineTotal: Int,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
@@ -74,6 +69,7 @@ interface OrderRepository : JpaRepository<Order, Long> {
 
 interface OrderItemRepository : JpaRepository<OrderItem, Long> {
     fun findByOrderIdOrderById(orderId: Long): List<OrderItem>
+    fun findByOrderIdIn(orderIds: Collection<Long>): List<OrderItem>
 }
 
 interface OrderEventRepository : JpaRepository<OrderEvent, Long> {

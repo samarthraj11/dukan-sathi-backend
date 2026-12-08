@@ -19,7 +19,6 @@ class Product(
     var code: String,
     var name: String,
     var packSize: String,
-    var bundlePrice: Int,
     @Enumerated(EnumType.STRING) var stock: Stock = Stock.IN,
     var stockLeft: Int? = null,
     var offer: String? = null,

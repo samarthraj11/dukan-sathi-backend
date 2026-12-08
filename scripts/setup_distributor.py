@@ -2,7 +2,7 @@
 """Create the distributor and load scripts/products.json into a running server.
 
 Reads DISTRIBUTOR_NAME, DISTRIBUTOR_PHONE, DISTRIBUTOR_PIN and ADMIN_KEY from .env.
-Safe to run again: edit prices in products.json and rerun to update them.
+Safe to run again: edit products.json and rerun to update the catalogue.
 """
 import json
 from pathlib import Path

@@ -67,12 +67,12 @@ class ApiTest {
 
     private class Seller(val phone: String, val id: Long, val token: String, val productId: Long)
 
-    private fun seller(price: Int = 60): Seller {
+    private fun seller(): Seller {
         val number = phone()
         val id = call("POST", "/api/admin/distributors", adminKey = ADMIN, body = mapOf("name" to "Test Traders", "phone" to number, "pin" to "222222"))
             .ok(201)["distributorId"].asLong()
         val token = call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "222222")).ok()["token"].asString()
-        val product = call("POST", "/api/distributor/products", token, mapOf("code" to "marie", "name" to "Marie", "size" to "35 g", "bundlePrice" to price))
+        val product = call("POST", "/api/distributor/products", token, mapOf("code" to "marie", "name" to "Marie", "size" to "35 g"))
             .ok(201)["id"].asLong()
         return Seller(number, id, token, product)
     }
@@ -102,10 +102,8 @@ class ApiTest {
         val shop = approved(seller)
 
         val placed = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)
-        // 15 bundles x 60 = 900, plus 18% GST; 15 bundles x 12 packets = 180
-        assertEquals(900, placed["subtotal"].asInt())
-        assertEquals(162, placed["gst"].asInt())
-        assertEquals(1062, placed["order"]["total"].asInt())
+        // 1 peti + 3 bundles = 15 bundles x 12 packets
+        assertEquals(180, placed["order"]["pcs"].asInt())
         assertEquals(180, placed["items"][0]["pcs"].asInt())
         assertEquals(1001, placed["order"]["number"].asInt())
 
@@ -134,7 +132,7 @@ class ApiTest {
     }
 
     @Test
-    fun `a shop cannot see prices or order before adding the distributor`() {
+    fun `a shop cannot see products or order before adding the distributor`() {
         val seller = seller()
         val shop = shop()
 
@@ -193,12 +191,12 @@ class ApiTest {
 
     @Test
     fun `bad quantities and bad bodies are refused`() {
-        val seller = seller(price = 100_000)
+        val seller = seller()
         val shop = approved(seller)
 
         call("POST", "/api/orders", shop, orderBody(seller, peti = -1, bundle = 3)).ok(400)
         call("POST", "/api/orders", shop, orderBody(seller, peti = 0, bundle = 0)).ok(400)
-        call("POST", "/api/orders", shop, orderBody(seller, peti = 500)).ok(400)
+        call("POST", "/api/orders", shop, orderBody(seller, peti = 501)).ok(400)
         assertEquals("invalid_request", call("POST", "/api/orders", shop, mapOf("nope" to 1)).ok(400)["code"].asString())
         assertEquals(0, call("GET", "/api/orders", shop).ok().size())
     }
@@ -211,7 +209,7 @@ class ApiTest {
         val row = jdbc.queryForMap("select id, join_pin from distributors where phone = ?", number)
         val id = row["id"] as Long
         val pin = row["join_pin"] as String
-        jdbc.update("insert into products (distributor_id, name, pack_size, bundle_price) values (?, 'Rusk', '50 g', 90)", id)
+        jdbc.update("insert into products (distributor_id, name, pack_size) values (?, 'Rusk', '50 g')", id)
         val shop = shop()
 
         val found = call("GET", "/api/distributors/search?name=${name.lowercase()}", shop).ok()
