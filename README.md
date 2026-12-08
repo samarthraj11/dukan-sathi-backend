@@ -39,6 +39,12 @@ scripts/distributor.py approve
 ./gradlew test
 ```
 
+## Supabase
+
+Copy `.env.example` to `.env` and fill it from the Supabase dashboard (Connect, then **Session pooler**).
+Tables are created on the first start. Do not use the `dev` profile there: it adds a distributor with a
+public test PIN. Onboard real distributors with the admin call below.
+
 ## Settings
 
 | Variable | Purpose |

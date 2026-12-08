@@ -1,6 +1,9 @@
 spring:
   application:
     name: dukan-sathi-backend
+  config:
+    # Local secrets (database password, admin key). The file is not in git.
+    import: "optional:file:.env[.properties]"
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/dukaan}
     username: ${DATABASE_USER:dukaan}
