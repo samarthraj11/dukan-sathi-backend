@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Act as the test distributor on a local dev server, until the app has distributor screens.
+"""Act as the distributor on a locally running server, until the app has distributor screens.
 
   scripts/distributor.py approve              approve every shop waiting to join
   scripts/distributor.py orders               list orders
@@ -10,11 +10,13 @@ import sys
 import urllib.error
 import urllib.request
 
+from settings import setting
+
 BASE = "http://localhost:8080"
 
 
-def call(method, path, body=None, token=None):
-    headers = {"Content-Type": "application/json"}
+def call(method, path, body=None, token=None, headers=None):
+    headers = {"Content-Type": "application/json", **(headers or {})}
     if token:
         headers["Authorization"] = "Bearer " + token
     data = json.dumps(body).encode() if body is not None else None
@@ -29,12 +31,17 @@ def call(method, path, body=None, token=None):
         sys.exit("The server is not running on " + BASE)
 
 
+def sign_in():
+    # The defaults are the test login created by the dev profile.
+    login = {"phone": setting("DISTRIBUTOR_PHONE", "9000000001"), "pin": setting("DISTRIBUTOR_PIN", "123456")}
+    return call("POST", "/api/auth/login", login)["token"]
+
+
 def main(args):
     command = args[0] if args else ""
     if command not in ("approve", "orders", "status") or (command == "status" and len(args) != 3):
         sys.exit(__doc__)
-    # Test login created by the dev profile.
-    token = call("POST", "/api/auth/login", {"phone": "9000000001", "pin": "123456"})["token"]
+    token = sign_in()
     if command == "approve":
         waiting = call("GET", "/api/distributor/shops", token=token)
         for shop in waiting:

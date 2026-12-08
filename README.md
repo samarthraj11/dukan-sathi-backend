@@ -45,6 +45,13 @@ Copy `.env.example` to `.env` and fill it from the Supabase dashboard (Connect, 
 Tables are created on the first start. Do not use the `dev` profile there: it adds a distributor with a
 public test PIN. Onboard real distributors with the admin call below.
 
+Then, with the server running and `DISTRIBUTOR_*` filled in `.env`, create the distributor and catalogue
+(edit `scripts/products.json` and run it again to change prices):
+
+```bash
+scripts/setup_distributor.py
+```
+
 ## Settings
 
 | Variable | Purpose |
