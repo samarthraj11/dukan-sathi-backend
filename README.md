@@ -16,6 +16,23 @@ docker compose up -d
 
 The `dev` profile adds a test distributor (9000000001, PIN 123456) with 13 products at placeholder prices.
 
+## Use it from the app
+
+The debug build calls `http://localhost:8080`. With the emulator or phone connected, forward that to your computer
+(repeat after reconnecting the device):
+
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
+The app has no distributor screens yet, so act as the test distributor with a script:
+
+```bash
+scripts/distributor.py approve
+```
+
+`scripts/distributor.py orders` lists orders and `scripts/distributor.py status 1001 ON_THE_WAY` moves one.
+
 ## Test
 
 ```bash
