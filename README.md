@@ -1,0 +1,61 @@
+# Dukaan Saathi backend
+
+API for the [Dukaan Saathi](https://github.com/samarthraj11/dukan-sathi) order app. Kotlin, Spring Boot 4, PostgreSQL.
+
+## Run locally
+
+Needs Docker running. Java is downloaded by Gradle.
+
+```bash
+docker compose up -d
+```
+
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
+
+The `dev` profile adds a test distributor (9000000001, PIN 123456) with 13 products at placeholder prices.
+
+## Test
+
+```bash
+./gradlew test
+```
+
+## Settings
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | PostgreSQL (JDBC URL) |
+| `ADMIN_KEY` | Required to onboard distributors; admin calls are refused while empty |
+| `PORT` | Default 8080 |
+
+## API
+
+Send `Authorization: Bearer <token>` except where marked open. Errors are `{"code", "message"}`.
+Money is whole rupees. Quantities are `peti` and `bundle` (1 peti = 12 bundles = 144 packets).
+
+| Who | Call | Does |
+|---|---|---|
+| open | `POST /api/auth/status` `{phone}` | Has this number a PIN? |
+| open | `POST /api/auth/register` `{phone, pin, shopName?}` | New shop |
+| open | `POST /api/auth/login` `{phone, pin}` | Token and role; 5 wrong PINs lock for 15 minutes |
+| any | `POST /api/auth/logout` | End this session |
+| any | `GET`, `PATCH /api/me` | Profile, shop name |
+| shop | `DELETE /api/me` `{pin}` | Delete account |
+| shop | `GET /api/distributors` | My distributors and their approval |
+| shop | `POST /api/distributors/requests` `{phone}` | Ask to join a distributor |
+| shop | `GET /api/distributors/{id}/products` | Catalogue, once approved |
+| shop | `POST /api/orders` `{distributorId, requestId, items}` | Place an order; safe to retry with the same `requestId` |
+| shop | `GET /api/orders`, `/api/orders/{id}` | My orders |
+| distributor | `GET /api/distributor/shops?status=PENDING` | Join requests |
+| distributor | `POST /api/distributor/shops/{shopId}/approve` or `/reject` | Decide |
+| distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Prices, stock, offers |
+| distributor | `GET /api/distributor/orders?status=`, `/{id}` | Order inbox |
+| distributor | `POST /api/distributor/orders/{id}/status` `{status}` | CONFIRMED, PACKED, ON_THE_WAY, DELIVERED, REJECTED |
+| platform | `POST /api/admin/distributors` `{name, phone, pin}` with `X-Admin-Key` | Onboard a distributor |
+
+## Not built yet
+
+OTP (so anyone can register a number that is not theirs), PIN reset, request rate limits,
+free-bundle offers, ledger and payments, push notifications.

@@ -1,0 +1,206 @@
+package com.dukaansaathi
+
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
+import org.testcontainers.postgresql.PostgreSQLContainer
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@TestConfiguration(proxyBeanMethods = false)
+class Containers {
+    @Bean
+    @ServiceConnection
+    fun postgres() = PostgreSQLContainer("postgres:17-alpine")
+}
+
+private const val ADMIN = "test-admin-key"
+
+/** Real HTTP layer, security and Postgres. Each test uses its own phone numbers. */
+@SpringBootTest(properties = ["dukaan.admin-key=$ADMIN"])
+@AutoConfigureMockMvc
+@Import(Containers::class)
+class ApiTest {
+    @Autowired lateinit var mvc: MockMvc
+    @Autowired lateinit var json: ObjectMapper
+
+    private class Reply(val status: Int, val body: JsonNode)
+
+    private fun call(
+        method: String,
+        path: String,
+        token: String? = null,
+        body: Any? = null,
+        adminKey: String? = null,
+    ): Reply {
+        val builder = request(HttpMethod.valueOf(method), path)
+        token?.let { builder.header("Authorization", "Bearer $it") }
+        adminKey?.let { builder.header("X-Admin-Key", it) }
+        body?.let { builder.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(it)) }
+        val response = mvc.perform(builder).andReturn().response
+        return Reply(response.status, json.readTree(response.contentAsString.ifEmpty { "{}" }))
+    }
+
+    private fun Reply.ok(expected: Int = 200): JsonNode {
+        assertEquals(expected, status, body.toString())
+        return body
+    }
+
+    private var nextPhone = (System.nanoTime() % 900_000_000L) + 6_000_000_000L
+    private fun phone() = (nextPhone++).toString()
+
+    private fun shop(number: String = phone()) =
+        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "111111")).ok(201)["token"].asString()
+
+    private class Seller(val phone: String, val id: Long, val token: String, val productId: Long)
+
+    private fun seller(price: Int = 60): Seller {
+        val number = phone()
+        val id = call("POST", "/api/admin/distributors", adminKey = ADMIN, body = mapOf("name" to "Test Traders", "phone" to number, "pin" to "222222"))
+            .ok(201)["distributorId"].asLong()
+        val token = call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "222222")).ok()["token"].asString()
+        val product = call("POST", "/api/distributor/products", token, mapOf("code" to "marie", "name" to "Marie", "size" to "35 g", "bundlePrice" to price))
+            .ok(201)["id"].asLong()
+        return Seller(number, id, token, product)
+    }
+
+    private fun approved(seller: Seller): String {
+        val shop = shop()
+        call("POST", "/api/distributors/requests", shop, mapOf("phone" to seller.phone)).ok(201)
+        val shopId = call("GET", "/api/distributor/shops", seller.token).ok()[0]["shopId"].asLong()
+        call("POST", "/api/distributor/shops/$shopId/approve", seller.token).ok(204)
+        return shop
+    }
+
+    private fun orderBody(seller: Seller, peti: Int = 1, bundle: Int = 3, requestId: UUID = UUID.randomUUID()) = mapOf(
+        "distributorId" to seller.id,
+        "requestId" to requestId,
+        "items" to listOf(mapOf("productId" to seller.productId, "peti" to peti, "bundle" to bundle)),
+    )
+
+    @Test
+    fun `order flows from shop to distributor and gets delivered`() {
+        val seller = seller()
+        val shop = approved(seller)
+
+        val placed = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)
+        // 15 bundles x 60 = 900, plus 18% GST; 15 bundles x 12 packets = 180
+        assertEquals(900, placed["subtotal"].asInt())
+        assertEquals(162, placed["gst"].asInt())
+        assertEquals(1062, placed["order"]["total"].asInt())
+        assertEquals(180, placed["items"][0]["pcs"].asInt())
+        assertEquals(1001, placed["order"]["number"].asInt())
+
+        val id = placed["order"]["id"].asLong()
+        assertEquals(1, call("GET", "/api/distributor/orders?status=PLACED", seller.token).ok().size())
+        for (status in listOf("CONFIRMED", "ON_THE_WAY", "DELIVERED")) {
+            call("POST", "/api/distributor/orders/$id/status", seller.token, mapOf("status" to status)).ok()
+        }
+        val seen = call("GET", "/api/orders/$id", shop).ok()
+        assertEquals("DELIVERED", seen["order"]["status"].asString())
+        assertEquals(4, seen["history"].size())
+        call("POST", "/api/distributor/orders/$id/status", seller.token, mapOf("status" to "REJECTED")).ok(409)
+    }
+
+    @Test
+    fun `sending the same order twice creates one order`() {
+        val seller = seller()
+        val shop = approved(seller)
+        val body = orderBody(seller)
+
+        val first = call("POST", "/api/orders", shop, body).ok(201)
+        val second = call("POST", "/api/orders", shop, body).ok(201)
+
+        assertEquals(first["order"]["id"], second["order"]["id"])
+        assertEquals(1, call("GET", "/api/orders", shop).ok().size())
+    }
+
+    @Test
+    fun `a shop cannot see prices or order before approval`() {
+        val seller = seller()
+        val shop = shop()
+        call("POST", "/api/distributors/requests", shop, mapOf("phone" to seller.phone)).ok(201)
+
+        call("GET", "/api/distributors/${seller.id}/products", shop).ok(403)
+        call("POST", "/api/orders", shop, orderBody(seller)).ok(403)
+    }
+
+    @Test
+    fun `nobody can read another account's orders`() {
+        val seller = seller()
+        val shop = approved(seller)
+        val id = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)["order"]["id"].asLong()
+        val other = seller()
+
+        call("GET", "/api/orders/$id", approved(other)).ok(404)
+        call("GET", "/api/distributor/orders/$id", other.token).ok(404)
+        call("GET", "/api/distributor/orders", shop).ok(403)
+        call("GET", "/api/orders").ok(401)
+    }
+
+    @Test
+    fun `five wrong PINs lock the number even for the right PIN`() {
+        val number = phone()
+        shop(number)
+        val wrong = mapOf("phone" to number, "pin" to "000000")
+
+        repeat(5) { call("POST", "/api/auth/login", body = wrong).ok(401) }
+
+        call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "111111")).ok(429)
+    }
+
+    @Test
+    fun `logging out ends the session`() {
+        val token = shop()
+        call("GET", "/api/me", token).ok()
+        call("POST", "/api/auth/logout", token).ok(204)
+        call("GET", "/api/me", token).ok(401)
+    }
+
+    @Test
+    fun `deleting an account frees the number and cancels open orders`() {
+        val seller = seller()
+        val shop = approved(seller)
+        val number = call("GET", "/api/me", shop).ok()["phone"].asString()
+        val id = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)["order"]["id"].asLong()
+
+        call("DELETE", "/api/me", shop, mapOf("pin" to "999999")).ok(401)
+        call("DELETE", "/api/me", shop, mapOf("pin" to "111111")).ok(204)
+
+        call("GET", "/api/me", shop).ok(401)
+        val kept = call("GET", "/api/distributor/orders/$id", seller.token).ok()["order"]
+        assertEquals("CANCELLED", kept["status"].asString())
+        assertEquals(true, kept["shopPhone"].isNull)
+        shop(number)
+    }
+
+    @Test
+    fun `bad quantities and bad bodies are refused`() {
+        val seller = seller(price = 100_000)
+        val shop = approved(seller)
+
+        call("POST", "/api/orders", shop, orderBody(seller, peti = -1, bundle = 3)).ok(400)
+        call("POST", "/api/orders", shop, orderBody(seller, peti = 0, bundle = 0)).ok(400)
+        call("POST", "/api/orders", shop, orderBody(seller, peti = 500)).ok(400)
+        assertEquals("invalid_request", call("POST", "/api/orders", shop, mapOf("nope" to 1)).ok(400)["code"].asString())
+        assertEquals(0, call("GET", "/api/orders", shop).ok().size())
+    }
+
+    @Test
+    fun `onboarding needs the admin key`() {
+        val body = mapOf("name" to "Fake", "phone" to phone(), "pin" to "222222")
+        call("POST", "/api/admin/distributors", body = body).ok(403)
+        call("POST", "/api/admin/distributors", adminKey = "guess", body = body).ok(403)
+    }
+}
