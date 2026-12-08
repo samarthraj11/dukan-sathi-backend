@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -34,6 +35,7 @@ private const val ADMIN = "test-admin-key"
 class ApiTest {
     @Autowired lateinit var mvc: MockMvc
     @Autowired lateinit var json: ObjectMapper
+    @Autowired lateinit var jdbc: JdbcTemplate
 
     private class Reply(val status: Int, val body: JsonNode)
 
@@ -75,11 +77,16 @@ class ApiTest {
         return Seller(number, id, token, product)
     }
 
+    private fun joinPin(seller: Seller) = call("GET", "/api/distributor/join-pin", seller.token).ok()["pin"].asString()
+
+    private fun wrong(pin: String) = if (pin == "000000") "111111" else "000000"
+
+    private fun join(shop: String, distributorId: Long, pin: String) =
+        call("POST", "/api/distributors/$distributorId/join", shop, mapOf("pin" to pin))
+
     private fun approved(seller: Seller): String {
         val shop = shop()
-        call("POST", "/api/distributors/requests", shop, mapOf("phone" to seller.phone)).ok(201)
-        val shopId = call("GET", "/api/distributor/shops", seller.token).ok()[0]["shopId"].asLong()
-        call("POST", "/api/distributor/shops/$shopId/approve", seller.token).ok(204)
+        join(shop, seller.id, joinPin(seller)).ok()
         return shop
     }
 
@@ -127,10 +134,9 @@ class ApiTest {
     }
 
     @Test
-    fun `a shop cannot see prices or order before approval`() {
+    fun `a shop cannot see prices or order before adding the distributor`() {
         val seller = seller()
         val shop = shop()
-        call("POST", "/api/distributors/requests", shop, mapOf("phone" to seller.phone)).ok(201)
 
         call("GET", "/api/distributors/${seller.id}/products", shop).ok(403)
         call("POST", "/api/orders", shop, orderBody(seller)).ok(403)
@@ -195,6 +201,56 @@ class ApiTest {
         call("POST", "/api/orders", shop, orderBody(seller, peti = 500)).ok(400)
         assertEquals("invalid_request", call("POST", "/api/orders", shop, mapOf("nope" to 1)).ok(400)["code"].asString())
         assertEquals(0, call("GET", "/api/orders", shop).ok().size())
+    }
+
+    @Test
+    fun `a distributor added straight into the database can be found and joined`() {
+        val name = "Handmade${System.nanoTime()}"
+        val number = phone()
+        jdbc.update("insert into distributors (name, phone) values (?, ?)", name, number)
+        val row = jdbc.queryForMap("select id, join_pin from distributors where phone = ?", number)
+        val id = row["id"] as Long
+        val pin = row["join_pin"] as String
+        jdbc.update("insert into products (distributor_id, name, pack_size, bundle_price) values (?, 'Rusk', '50 g', 90)", id)
+        val shop = shop()
+
+        val found = call("GET", "/api/distributors/search?name=${name.lowercase()}", shop).ok()
+        assertEquals(id, found[0]["id"].asLong())
+        assertEquals(false, found[0]["added"].asBoolean())
+
+        join(shop, id, wrong(pin)).ok(403)
+        join(shop, id, pin).ok()
+        assertEquals("Rusk", call("GET", "/api/distributors/$id/products", shop).ok()[0]["name"].asString())
+        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "111111")).ok(409)
+    }
+
+    @Test
+    fun `five wrong join PINs lock joining`() {
+        val seller = seller()
+        val pin = joinPin(seller)
+        val shop = shop()
+
+        repeat(5) { join(shop, seller.id, wrong(pin)).ok(403) }
+
+        join(shop, seller.id, pin).ok(429)
+    }
+
+    @Test
+    fun `a rejected shop cannot join again with the PIN`() {
+        val seller = seller()
+        val shop = approved(seller)
+        val shopId = call("GET", "/api/distributor/shops", seller.token).ok()[0]["shopId"].asLong()
+
+        call("POST", "/api/distributor/shops/$shopId/reject", seller.token).ok(204)
+
+        join(shop, seller.id, joinPin(seller)).ok(403)
+        call("GET", "/api/distributors/${seller.id}/products", shop).ok(403)
+    }
+
+    @Test
+    fun `search needs at least two letters`() {
+        seller()
+        assertEquals(0, call("GET", "/api/distributors/search?name=T", shop()).ok().size())
     }
 
     @Test

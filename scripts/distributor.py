@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Act as the distributor on a locally running server, until the app has distributor screens.
 
-  scripts/distributor.py approve              approve every shop waiting to join
+  scripts/distributor.py pin                  the PIN shops type to add this distributor
   scripts/distributor.py orders               list orders
   scripts/distributor.py status 1001 PACKED   CONFIRMED, PACKED, ON_THE_WAY, DELIVERED or REJECTED
 """
@@ -39,15 +39,11 @@ def sign_in():
 
 def main(args):
     command = args[0] if args else ""
-    if command not in ("approve", "orders", "status") or (command == "status" and len(args) != 3):
+    if command not in ("pin", "orders", "status") or (command == "status" and len(args) != 3):
         sys.exit(__doc__)
     token = sign_in()
-    if command == "approve":
-        waiting = call("GET", "/api/distributor/shops", token=token)
-        for shop in waiting:
-            call("POST", f"/api/distributor/shops/{shop['shopId']}/approve", token=token)
-            print("Approved", shop["phone"])
-        print(f"{len(waiting)} approved")
+    if command == "pin":
+        print(call("GET", "/api/distributor/join-pin", token=token)["pin"])
         return
     orders = call("GET", "/api/distributor/orders", token=token)
     if command == "orders":

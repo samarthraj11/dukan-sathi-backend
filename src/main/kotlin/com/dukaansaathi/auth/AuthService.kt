@@ -3,6 +3,7 @@ package com.dukaansaathi.auth
 import com.dukaansaathi.common.ApiException
 import com.dukaansaathi.common.conflict
 import com.dukaansaathi.common.notFound
+import com.dukaansaathi.distributor.DistributorRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -15,7 +16,7 @@ import java.time.Instant
 import java.util.Base64
 
 const val MAX_PIN_ATTEMPTS = 5
-private val LOCK_FOR: Duration = Duration.ofMinutes(15)
+val LOCK_FOR: Duration = Duration.ofMinutes(15)
 private val SESSION_LIFE: Duration = Duration.ofDays(180)
 
 data class SignedIn(val token: String, val user: User)
@@ -23,6 +24,7 @@ data class SignedIn(val token: String, val user: User)
 @Service
 class AuthService(
     private val users: UserRepository,
+    private val distributors: DistributorRepository,
     private val sessions: SessionRepository,
     private val encoder: PasswordEncoder,
 ) {
@@ -34,6 +36,10 @@ class AuthService(
     @Transactional
     fun register(phone: String, pin: String, shopName: String?): SignedIn {
         if (users.existsByPhone(phone)) throw conflict("already_registered", "This number already has a PIN. Log in.")
+        // Kept free for the distributor's own account.
+        if (distributors.findByPhone(phone) != null) {
+            throw conflict("distributor_number", "This is a distributor's number. Contact us to log in.")
+        }
         val user = users.save(User(phone, hash(pin), Role.SHOP, shopName?.trim()?.ifEmpty { null }))
         return SignedIn(newSession(user), user)
     }

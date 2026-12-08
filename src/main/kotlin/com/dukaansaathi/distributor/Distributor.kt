@@ -1,5 +1,6 @@
 package com.dukaansaathi.distributor
 
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -18,6 +19,8 @@ class Distributor(
     var name: String,
     var phone: String,
     var nextOrderNumber: Int = 1001,
+    // Filled by the database; change it there to give out a new PIN.
+    @Column(insertable = false, updatable = false) var joinPin: String? = null,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
@@ -35,6 +38,7 @@ class ShopLink(
 
 interface DistributorRepository : JpaRepository<Distributor, Long> {
     fun findByPhone(phone: String): Distributor?
+    fun findTop20ByNameContainingIgnoreCaseOrderByName(name: String): List<Distributor>
 
     /** Locks the distributor so two orders can never get the same number. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

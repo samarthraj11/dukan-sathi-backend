@@ -25,6 +25,8 @@ class User(
     var distributorId: Long? = null,
     var failedAttempts: Int = 0,
     var lockedUntil: Instant? = null,
+    var joinFailedAttempts: Int = 0,
+    var joinLockedUntil: Instant? = null,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
@@ -43,6 +45,10 @@ interface UserRepository : JpaRepository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.phone = :phone")
     fun lockByPhone(phone: String): User?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    fun lockById(id: Long): User?
 }
 
 interface SessionRepository : JpaRepository<Session, String>

@@ -1,8 +1,9 @@
 package com.dukaansaathi.distributor
 
 import com.dukaansaathi.auth.CurrentUser
-import com.dukaansaathi.auth.PhoneRequest
+import com.dukaansaathi.auth.PIN
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Pattern
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
@@ -14,27 +15,42 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-/** Shop side: my distributors and asking to join one. */
+data class JoinRequest(@field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String)
+data class JoinPinResponse(val pin: String)
+
+/** Shop side: my distributors, finding one by name and adding it with its PIN. */
 @RestController
 @RequestMapping("/api/distributors")
 class MyDistributorsController(private val links: ShopLinkService) {
     @GetMapping
     fun mine(@AuthenticationPrincipal caller: CurrentUser) = links.mine(caller.id)
 
-    @PostMapping("/requests")
-    @ResponseStatus(HttpStatus.CREATED)
-    fun request(@AuthenticationPrincipal caller: CurrentUser, @Valid @RequestBody body: PhoneRequest) =
-        links.request(caller.id, body.phone)
+    @GetMapping("/search")
+    fun search(@AuthenticationPrincipal caller: CurrentUser, @RequestParam name: String) = links.search(caller.id, name)
+
+    @PostMapping("/{distributorId}/join")
+    fun join(
+        @AuthenticationPrincipal caller: CurrentUser,
+        @PathVariable distributorId: Long,
+        @Valid @RequestBody body: JoinRequest,
+    ) = links.join(caller.id, distributorId, body.pin)
 }
 
-/** Distributor side: who wants to order, and approving them. */
+/** The PIN a distributor hands to shops. */
+@RestController
+class JoinPinController(private val links: ShopLinkService) {
+    @GetMapping("/api/distributor/join-pin")
+    fun joinPin(@AuthenticationPrincipal caller: CurrentUser) = JoinPinResponse(links.joinPin(caller.distributorId!!))
+}
+
+/** Distributor side: the shops that added them. Rejecting one stops its orders. */
 @RestController
 @RequestMapping("/api/distributor/shops")
 class DistributorShopsController(private val links: ShopLinkService) {
     @GetMapping
     fun shops(
         @AuthenticationPrincipal caller: CurrentUser,
-        @RequestParam(defaultValue = "PENDING") status: LinkStatus,
+        @RequestParam(defaultValue = "ACTIVE") status: LinkStatus,
     ) = links.shops(caller.distributorId!!, status)
 
     @PostMapping("/{shopId}/approve")

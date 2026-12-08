@@ -25,13 +25,15 @@ The debug build calls `http://localhost:8080`. With the emulator or phone connec
 adb reverse tcp:8080 tcp:8080
 ```
 
-The app has no distributor screens yet, so act as the test distributor with a script:
+## Add a distributor
 
-```bash
-scripts/distributor.py approve
-```
+Insert a row in the `distributors` table (Supabase table editor) with just `name` and `phone`. The
+database creates its `join_pin`; give that PIN to shops. They search the name in the app, type the PIN and
+are added. To change the PIN, edit the cell. Add its items in `products` with `distributor_id`, `name`,
+`pack_size` and `bundle_price` (rupees per bundle of 12).
 
-`scripts/distributor.py orders` lists orders and `scripts/distributor.py status 1001 ON_THE_WAY` moves one.
+The app has no distributor screens yet. For the distributor in `.env`, `scripts/distributor.py pin` shows
+the join PIN, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
 
 ## Test
 
@@ -74,12 +76,14 @@ Money is whole rupees. Quantities are `peti` and `bundle` (1 peti = 12 bundles =
 | any | `GET`, `PATCH /api/me` | Profile, shop name |
 | shop | `DELETE /api/me` `{pin}` | Delete account |
 | shop | `GET /api/distributors` | My distributors and their approval |
-| shop | `POST /api/distributors/requests` `{phone}` | Ask to join a distributor |
-| shop | `GET /api/distributors/{id}/products` | Catalogue, once approved |
+| shop | `GET /api/distributors/search?name=` | Find a distributor (2 letters or more) |
+| shop | `POST /api/distributors/{id}/join` `{pin}` | Add it with the PIN it gave; 5 wrong PINs lock for 15 minutes |
+| shop | `GET /api/distributors/{id}/products` | Catalogue, once added |
 | shop | `POST /api/orders` `{distributorId, requestId, items}` | Place an order; safe to retry with the same `requestId` |
 | shop | `GET /api/orders`, `/api/orders/{id}` | My orders |
-| distributor | `GET /api/distributor/shops?status=PENDING` | Join requests |
-| distributor | `POST /api/distributor/shops/{shopId}/approve` or `/reject` | Decide |
+| distributor | `GET /api/distributor/join-pin` | PIN to give shops |
+| distributor | `GET /api/distributor/shops` | Shops that added you |
+| distributor | `POST /api/distributor/shops/{shopId}/reject` or `/approve` | Block or unblock a shop |
 | distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Prices, stock, offers |
 | distributor | `GET /api/distributor/orders?status=`, `/{id}` | Order inbox |
 | distributor | `POST /api/distributor/orders/{id}/status` `{status}` | CONFIRMED, PACKED, ON_THE_WAY, DELIVERED, REJECTED |
