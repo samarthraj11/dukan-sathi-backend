@@ -43,6 +43,7 @@ class Session(
 
 interface UserRepository : JpaRepository<User, Long> {
     fun existsByPhone(phone: String): Boolean
+    fun findByPhone(phone: String): User?
 
     /** Locks the row so parallel wrong-PIN guesses are all counted. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Create the distributor and load scripts/products.json into a running server.
+"""Create a distributor and load scripts/products.json into a running server.
 
-Reads DISTRIBUTOR_NAME, DISTRIBUTOR_PHONE, DISTRIBUTOR_PIN and ADMIN_KEY from .env.
-Safe to run again: edit products.json and rerun to update the catalogue.
+  scripts/setup_distributor.py "Vaishnavi Entp" 98765xxxxx 1234    name, 10 digit number, first 4 digit PIN
+
+The ADMIN_KEY comes from .env. Safe to run again for the same number: it only updates the catalogue, so
+edit products.json and rerun to change it.
 """
 import json
+import sys
 from pathlib import Path
 
 from distributor import call, sign_in
 from settings import setting
 
 
-def main():
-    phone = setting("DISTRIBUTOR_PHONE")
+def main(args):
+    if len(args) != 3:
+        sys.exit(__doc__)
+    name, phone, pin = args
     if not call("POST", "/api/auth/status", {"phone": phone})["registered"]:
-        body = {"name": setting("DISTRIBUTOR_NAME"), "phone": phone, "pin": setting("DISTRIBUTOR_PIN")}
-        call("POST", "/api/admin/distributors", body, headers={"X-Admin-Key": setting("ADMIN_KEY")})
+        call("POST", "/api/admin/distributors", {"name": name, "phone": phone, "pin": pin}, headers={"X-Admin-Key": setting("ADMIN_KEY")})
         print("Distributor created")
-    token = sign_in()
+    token = sign_in(phone)
     existing = {p["code"]: p["id"] for p in call("GET", "/api/distributor/products", token=token)}
     wanted = json.loads(Path(__file__).with_name("products.json").read_text())
     for product in wanted:
@@ -29,4 +33,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

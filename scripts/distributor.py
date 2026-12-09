@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Act as the distributor on a locally running server, until the app has distributor screens.
+"""Act as a distributor on a locally running server, until the app has distributor screens.
+Give the distributor's 10 digit number first; the ADMIN_KEY in .env signs you in, no PIN is needed.
 
-  scripts/distributor.py pin                  the PIN shops type to add this distributor
-  scripts/distributor.py orders               list orders
-  scripts/distributor.py reset 98765xxxxx     one-time code for a shop that forgot its PIN
-  scripts/distributor.py telegram             send new orders to a Telegram chat (needs TELEGRAM_BOT_TOKEN)
-  scripts/distributor.py status 1001 PACKED   CONFIRMED, PACKED, ON_THE_WAY, DELIVERED or REJECTED
+  scripts/distributor.py 98765xxxxx pin                  the PIN shops type to add this distributor
+  scripts/distributor.py 98765xxxxx orders               list orders
+  scripts/distributor.py 98765xxxxx reset 91234xxxxx     one-time code for a shop that forgot its PIN
+  scripts/distributor.py 98765xxxxx telegram             send new orders to a Telegram chat (needs TELEGRAM_BOT_TOKEN)
+  scripts/distributor.py 98765xxxxx status 1001 PACKED   CONFIRMED, PACKED, ON_THE_WAY, DELIVERED or REJECTED
 """
 import json
 import sys
@@ -34,17 +35,17 @@ def call(method, path, body=None, token=None, headers=None):
         sys.exit("The server is not running on " + BASE)
 
 
-def sign_in():
-    # The defaults are the test login created by the dev profile.
-    login = {"phone": setting("DISTRIBUTOR_PHONE", "9000000001"), "pin": setting("DISTRIBUTOR_PIN", "1234")}
-    return call("POST", "/api/auth/login", login)["token"]
+def sign_in(phone):
+    return call("POST", f"/api/admin/distributors/{phone}/session", headers={"X-Admin-Key": setting("ADMIN_KEY")})["token"]
 
 
 def main(args):
-    command = args[0] if args else ""
+    if len(args) < 2 or not (args[0].isdigit() and len(args[0]) == 10):
+        sys.exit(__doc__)
+    phone, command, args = args[0], args[1], args[1:]
     if command not in ("pin", "orders", "status", "reset", "telegram") or (command == "status" and len(args) != 3) or (command == "reset" and len(args) != 2):
         sys.exit(__doc__)
-    token = sign_in()
+    token = sign_in(phone)
     if command == "telegram":
         reply = call("POST", "/api/distributor/telegram/link", token=token)
         print("Open this on the phone that should get the orders, then press Start in Telegram:")

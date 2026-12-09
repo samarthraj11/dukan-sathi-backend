@@ -34,8 +34,8 @@ database creates its `join_pin`; give that PIN to shops. They search the name in
 are added. To change the PIN, edit the cell. Add its items in `products` with `distributor_id`, `name`
 and `pack_size`.
 
-The app has no distributor screens yet. For the distributor in `.env`, `scripts/distributor.py pin` shows
-the join PIN, `reset 98765xxxxx` gives a shop that forgot its PIN a one-time code, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
+The app has no distributor screens yet. With a distributor's number, `scripts/distributor.py 98765xxxxx pin` shows
+the join PIN, `reset 91234xxxxx` gives a shop that forgot its PIN a one-time code, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
 
 ## Test
 
@@ -49,11 +49,11 @@ Copy `.env.example` to `.env` and fill it from the Supabase dashboard (Connect, 
 Tables are created on the first start. Do not use the `dev` profile there: it adds a distributor with a
 public test PIN. Onboard real distributors with the admin call below.
 
-Then, with the server running and `DISTRIBUTOR_*` filled in `.env`, create the distributor and catalogue
-(edit `scripts/products.json` and run it again to change the catalogue):
+Then, with the server running and `ADMIN_KEY` in `.env`, create the distributor (name, number, first PIN) and its
+catalogue (edit `scripts/products.json` and run it again to change the catalogue):
 
 ```bash
-scripts/setup_distributor.py
+scripts/setup_distributor.py "Vaishnavi Entp" 98765xxxxx 1234
 ```
 
 ## Settings
@@ -103,6 +103,6 @@ per-shop prices, free-bundle offers, ledger and payments, push notifications.
 
 1. In Telegram, message **@BotFather**, send `/newbot` and copy the token it gives you.
 2. Put it in `.env` as `TELEGRAM_BOT_TOKEN=...` and restart the backend.
-3. For each distributor run `scripts/distributor.py telegram`, open the link it prints on the phone that should get the orders, and press **Start**.
+3. For each distributor run `scripts/distributor.py <their number> telegram`, open the link it prints on the phone that should get the orders, and press **Start**.
 
 After that every order a shop places is sent to that chat with the shop, the items and the total. A Telegram failure never stops an order.

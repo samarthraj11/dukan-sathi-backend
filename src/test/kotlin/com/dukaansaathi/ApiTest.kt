@@ -318,6 +318,17 @@ class ApiTest {
     }
 
     @Test
+    fun `the admin key signs in as a distributor, and nobody else can`() {
+        val seller = seller()
+        call("POST", "/api/admin/distributors/${seller.phone}/session").ok(403)
+        call("POST", "/api/admin/distributors/${seller.phone}/session", adminKey = "guess").ok(403)
+        val token = call("POST", "/api/admin/distributors/${seller.phone}/session", adminKey = ADMIN).ok()["token"].asString()
+        call("GET", "/api/distributor/join-pin", token).ok()
+        // A shop's number is not a distributor.
+        call("POST", "/api/admin/distributors/${phone().also { shop(it) }}/session", adminKey = ADMIN).ok(404)
+    }
+
+    @Test
     fun `orders still work when Telegram is off, and linking says it is off`() {
         val seller = seller()
         // The test server has no bot token. A chat on file is simply ignored.
