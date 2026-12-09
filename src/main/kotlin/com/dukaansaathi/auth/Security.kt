@@ -53,6 +53,7 @@ class SecurityConfig(private val json: ObjectMapper) {
             csrf { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
+                authorize("/api/health", permitAll)
                 authorize("/api/auth/status", permitAll)
                 authorize("/api/auth/register", permitAll)
                 authorize("/api/auth/login", permitAll)

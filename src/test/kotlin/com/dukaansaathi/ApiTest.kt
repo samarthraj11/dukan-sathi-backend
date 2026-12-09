@@ -311,6 +311,11 @@ class ApiTest {
     }
 
     @Test
+    fun `the health check is open and needs no login`() {
+        assertEquals("ok", call("GET", "/api/health").ok()["status"].asString())
+    }
+
+    @Test
     fun `onboarding needs the admin key`() {
         val body = mapOf("name" to "Fake", "phone" to phone(), "pin" to "2222")
         call("POST", "/api/admin/distributors", body = body).ok(403)

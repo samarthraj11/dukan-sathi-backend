@@ -112,3 +112,9 @@ After that every order a shop places is sent to that chat with the shop, the ite
 The `Dockerfile` builds and starts the server, so any host that runs Docker works (Render, Cloud Run, Koyeb).
 On Render pick **Docker** as the language, leave the start command empty, and add `DATABASE_URL`,
 `DATABASE_USER`, `DATABASE_PASSWORD`, `ADMIN_KEY` and `TELEGRAM_BOT_TOKEN` under Environment.
+
+### Keeping a free Render service awake
+
+Render's free plan sleeps after 15 idle minutes and takes about a minute to wake. A monitor such as
+UptimeRobot (free, 5-minute interval) can call `https://<your-service>.onrender.com/api/health` to keep it awake.
+That call also touches the database, which stops a free Supabase project from pausing.
