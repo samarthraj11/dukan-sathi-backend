@@ -104,6 +104,7 @@ class ApiTest {
         val placed = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)
         // 1 peti + 3 bundles = 15 bundles x 12 packets
         assertEquals(180, placed["order"]["pcs"].asInt())
+        assertEquals("marie", placed["items"][0]["code"].asString())
         assertEquals(180, placed["items"][0]["pcs"].asInt())
         assertEquals(1001, placed["order"]["number"].asInt())
 

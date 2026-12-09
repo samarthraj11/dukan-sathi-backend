@@ -109,11 +109,14 @@ class OrderService(
         }
     }
 
-    private fun detail(order: Order) = OrderDetail(
-        summaries(listOf(order)).single(),
-        items.findByOrderIdOrderById(order.id!!).map {
-            OrderLine(it.productId, it.name, it.packSize, it.peti, it.bundle, pieces(it.peti, it.bundle))
-        },
-        events.findByOrderIdOrderById(order.id!!).map { OrderStep(it.status, it.at) },
-    )
+    private fun detail(order: Order): OrderDetail {
+        val lines = items.findByOrderIdOrderById(order.id!!)
+        // The app draws each pack from its code; it is null if the product was deleted since.
+        val codes = products.findAllById(lines.map { it.productId }.toSet()).associate { it.id!! to it.code }
+        return OrderDetail(
+            summaries(listOf(order)).single(),
+            lines.map { OrderLine(it.productId, codes[it.productId], it.name, it.packSize, it.peti, it.bundle, pieces(it.peti, it.bundle)) },
+            events.findByOrderIdOrderById(order.id!!).map { OrderStep(it.status, it.at) },
+        )
+    }
 }

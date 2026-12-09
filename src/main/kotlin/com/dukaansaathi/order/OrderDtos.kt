@@ -40,6 +40,7 @@ data class OrderSummary(
 
 data class OrderLine(
     val productId: Long,
+    val code: String?,
     val name: String,
     val size: String,
     val peti: Int,
