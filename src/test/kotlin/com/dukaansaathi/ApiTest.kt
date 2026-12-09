@@ -311,6 +311,15 @@ class ApiTest {
     }
 
     @Test
+    fun `the privacy and deletion pages are public`() {
+        for (path in listOf("/privacy", "/delete-account")) {
+            val response = mvc.perform(request(HttpMethod.GET, path)).andReturn().response
+            assertEquals(200, response.status)
+            assertEquals(true, response.contentAsString.contains("Dukaan Saathi"))
+        }
+    }
+
+    @Test
     fun `the health check is open and needs no login`() {
         assertEquals("ok", call("GET", "/api/health").ok()["status"].asString())
     }

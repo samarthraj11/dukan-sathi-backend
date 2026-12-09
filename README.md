@@ -118,3 +118,9 @@ On Render pick **Docker** as the language, leave the start command empty, and ad
 Render's free plan sleeps after 15 idle minutes and takes about a minute to wake. A monitor such as
 UptimeRobot (free, 5-minute interval) can call `https://<your-service>.onrender.com/api/health` to keep it awake.
 That call also touches the database, which stops a free Supabase project from pausing.
+
+## Privacy policy and account deletion pages
+
+The Play Store needs two public pages. The backend serves them: `/privacy` and `/delete-account`
+(for example `https://dukan-sathi-backend.onrender.com/privacy`). Set `CONTACT_EMAIL` on the host to show a
+contact line on both; without it they show none. If the app starts collecting anything new, update `LegalPages.kt`.

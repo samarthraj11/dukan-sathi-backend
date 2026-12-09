@@ -54,6 +54,8 @@ class SecurityConfig(private val json: ObjectMapper) {
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
                 authorize("/api/health", permitAll)
+                authorize("/privacy", permitAll)
+                authorize("/delete-account", permitAll)
                 authorize("/api/auth/status", permitAll)
                 authorize("/api/auth/register", permitAll)
                 authorize("/api/auth/login", permitAll)
