@@ -8,6 +8,11 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/dukaan}
     username: ${DATABASE_USER:dukaan}
     password: ${DATABASE_PASSWORD:dukaan}
+    hikari:
+      # Supabase's session pooler allows only 15 connections for everything (this server, a second copy
+      # during a deploy, and your own computer), so each copy keeps a few.
+      maximum-pool-size: ${DB_POOL_SIZE:4}
+      minimum-idle: 1
   jpa:
     open-in-view: false
     hibernate:
