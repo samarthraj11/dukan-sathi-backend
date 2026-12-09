@@ -35,7 +35,7 @@ are added. To change the PIN, edit the cell. Add its items in `products` with `d
 and `pack_size`.
 
 The app has no distributor screens yet. For the distributor in `.env`, `scripts/distributor.py pin` shows
-the join PIN, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
+the join PIN, `reset 98765xxxxx` gives a shop that forgot its PIN a one-time code, `orders` lists orders and `status 1001 ON_THE_WAY` moves one.
 
 ## Test
 
@@ -74,6 +74,7 @@ There are no prices: they differ from shop to shop and are not built yet. Quanti
 | open | `POST /api/auth/status` `{phone}` | Has this number a PIN? |
 | open | `POST /api/auth/register` `{phone, pin, shopName?}` | New shop |
 | open | `POST /api/auth/login` `{phone, pin}` | Token and role; 5 wrong PINs lock for 15 minutes |
+| open | `POST /api/auth/reset-pin` `{phone, code, pin}` | New PIN with a distributor's reset code; signs in and logs out the other phones |
 | any | `POST /api/auth/logout` | End this session |
 | any | `GET`, `PATCH /api/me` | Profile, shop name |
 | shop | `DELETE /api/me` `{pin}` | Delete account |
@@ -85,6 +86,7 @@ There are no prices: they differ from shop to shop and are not built yet. Quanti
 | shop | `GET /api/orders`, `/api/orders/{id}` | My orders |
 | distributor | `GET /api/distributor/join-pin` | PIN to give shops |
 | distributor | `GET /api/distributor/shops` | Shops that added you |
+| distributor | `POST /api/distributor/shops/{shopId}/reset-code` | One-time 6-digit code for a shop that forgot its PIN (15 minutes, 5 tries) |
 | distributor | `POST /api/distributor/shops/{shopId}/reject` or `/approve` | Block or unblock a shop |
 | distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Products, stock, offers |
 | distributor | `GET /api/distributor/orders?status=`, `/{id}` | Order inbox |
@@ -93,5 +95,5 @@ There are no prices: they differ from shop to shop and are not built yet. Quanti
 
 ## Not built yet
 
-OTP (so anyone can register a number that is not theirs), PIN reset, request rate limits,
+OTP (so anyone can register a number that is not theirs), request rate limits,
 per-shop prices, free-bundle offers, ledger and payments, push notifications.
