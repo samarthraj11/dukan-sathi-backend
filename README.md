@@ -14,6 +14,8 @@ docker compose up -d
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
+In IntelliJ, pick **Run backend** next to the run button (it runs `bootRun` and reads `.env`).
+
 The `dev` profile adds a test distributor (9000000001, PIN 123456) with 13 products.
 
 ## Use it from the app
