@@ -24,5 +24,3 @@ dukaan:
   admin-key: ${ADMIN_KEY:}
   # Bot token from Telegram's @BotFather. New orders are sent to distributors only while this is set.
   telegram-bot-token: ${TELEGRAM_BOT_TOKEN:}
-  # Shown on the public privacy and deletion pages. Leave empty to show no contact line.
-  contact-email: ${CONTACT_EMAIL:}

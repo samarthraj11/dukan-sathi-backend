@@ -316,6 +316,7 @@ class ApiTest {
             val response = mvc.perform(request(HttpMethod.GET, path)).andReturn().response
             assertEquals(200, response.status)
             assertEquals(true, response.contentAsString.contains("Dukaan Saathi"))
+            assertEquals(true, response.contentAsString.contains("mailto:"))
         }
     }
 

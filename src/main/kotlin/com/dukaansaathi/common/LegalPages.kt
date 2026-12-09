@@ -1,29 +1,20 @@
 package com.dukaansaathi.common
 
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.util.HtmlUtils
 
-/**
- * The public pages the Play Store asks for. They need no login. The contact email is set with
- * CONTACT_EMAIL, so it is never written into the code.
- */
+/** The public pages the Play Store asks for. They need no login. */
 @RestController
-class LegalPages(@Value("\${dukaan.contact-email:}") private val contactEmail: String) {
+class LegalPages {
     @GetMapping("/privacy")
     fun privacy() = page("Privacy policy", PRIVACY + contact())
 
     @GetMapping("/delete-account")
     fun deleteAccount() = page("Delete your account", DELETE + contact())
 
-    private fun contact(): String {
-        if (contactEmail.isBlank()) return ""
-        val email = HtmlUtils.htmlEscape(contactEmail)
-        return "<h2>Contact</h2><p>Write to <a href=\"mailto:$email\">$email</a>.</p>"
-    }
+    private fun contact() = "<h2>Contact</h2><p>Write to <a href=\"mailto:$CONTACT\">$CONTACT</a>.</p>"
 
     private fun page(title: String, body: String): ResponseEntity<String> {
         val html = """<!DOCTYPE html>
@@ -36,6 +27,8 @@ h1{font-size:1.9rem}h2{font-size:1.3rem;margin-top:2rem}a{color:#4a52a8}</style>
     }
 
     private companion object {
+        const val CONTACT = "rajsamarth7508@gmail.com"
+
         const val PRIVACY = """
 <p>Dukaan Saathi is an app for shopkeepers to order biscuits and similar goods from their distributors in peti
 and bundles. This page says what the app keeps about you and why.</p>
