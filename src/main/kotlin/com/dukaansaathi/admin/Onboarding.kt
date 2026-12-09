@@ -28,7 +28,7 @@ import java.security.MessageDigest
 data class OnboardRequest(
     @field:NotBlank @field:Size(max = 80) val name: String,
     @field:Pattern(regexp = PHONE, message = "Enter a 10 digit mobile number") val phone: String,
-    @field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String,
+    @field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String,
 )
 
 data class OnboardResponse(val distributorId: Long)

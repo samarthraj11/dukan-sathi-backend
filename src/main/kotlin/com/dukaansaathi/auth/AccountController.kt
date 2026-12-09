@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 data class RenameRequest(@field:NotBlank @field:Size(max = 80) val shopName: String)
-data class DeleteAccountRequest(@field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String)
+data class DeleteAccountRequest(@field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String)
 
 @RestController
 @RequestMapping("/api/me")

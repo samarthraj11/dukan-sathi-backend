@@ -33,7 +33,7 @@ def call(method, path, body=None, token=None, headers=None):
 
 def sign_in():
     # The defaults are the test login created by the dev profile.
-    login = {"phone": setting("DISTRIBUTOR_PHONE", "9000000001"), "pin": setting("DISTRIBUTOR_PIN", "123456")}
+    login = {"phone": setting("DISTRIBUTOR_PHONE", "9000000001"), "pin": setting("DISTRIBUTOR_PIN", "1234")}
     return call("POST", "/api/auth/login", login)["token"]
 
 

@@ -63,15 +63,15 @@ class ApiTest {
     private fun phone() = (nextPhone++).toString()
 
     private fun shop(number: String = phone()) =
-        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "111111")).ok(201)["token"].asString()
+        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "1111")).ok(201)["token"].asString()
 
     private class Seller(val phone: String, val id: Long, val token: String, val productId: Long)
 
     private fun seller(): Seller {
         val number = phone()
-        val id = call("POST", "/api/admin/distributors", adminKey = ADMIN, body = mapOf("name" to "Test Traders", "phone" to number, "pin" to "222222"))
+        val id = call("POST", "/api/admin/distributors", adminKey = ADMIN, body = mapOf("name" to "Test Traders", "phone" to number, "pin" to "2222"))
             .ok(201)["distributorId"].asLong()
-        val token = call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "222222")).ok()["token"].asString()
+        val token = call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "2222")).ok()["token"].asString()
         val product = call("POST", "/api/distributor/products", token, mapOf("code" to "marie", "name" to "Marie", "size" to "35 g"))
             .ok(201)["id"].asLong()
         return Seller(number, id, token, product)
@@ -79,7 +79,7 @@ class ApiTest {
 
     private fun joinPin(seller: Seller) = call("GET", "/api/distributor/join-pin", seller.token).ok()["pin"].asString()
 
-    private fun wrong(pin: String) = if (pin == "000000") "111111" else "000000"
+    private fun wrong(pin: String) = if (pin == "0000") "1111" else "0000"
 
     private fun join(shop: String, distributorId: Long, pin: String) =
         call("POST", "/api/distributors/$distributorId/join", shop, mapOf("pin" to pin))
@@ -157,11 +157,11 @@ class ApiTest {
     fun `five wrong PINs lock the number even for the right PIN`() {
         val number = phone()
         shop(number)
-        val wrong = mapOf("phone" to number, "pin" to "000000")
+        val wrong = mapOf("phone" to number, "pin" to "0000")
 
         repeat(5) { call("POST", "/api/auth/login", body = wrong).ok(401) }
 
-        call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "111111")).ok(429)
+        call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "1111")).ok(429)
     }
 
     @Test
@@ -179,8 +179,8 @@ class ApiTest {
         val number = call("GET", "/api/me", shop).ok()["phone"].asString()
         val id = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)["order"]["id"].asLong()
 
-        call("DELETE", "/api/me", shop, mapOf("pin" to "999999")).ok(401)
-        call("DELETE", "/api/me", shop, mapOf("pin" to "111111")).ok(204)
+        call("DELETE", "/api/me", shop, mapOf("pin" to "9999")).ok(401)
+        call("DELETE", "/api/me", shop, mapOf("pin" to "1111")).ok(204)
 
         call("GET", "/api/me", shop).ok(401)
         val kept = call("GET", "/api/distributor/orders/$id", seller.token).ok()["order"]
@@ -219,7 +219,7 @@ class ApiTest {
         join(shop, id, wrong(pin)).ok(403)
         join(shop, id, pin).ok()
         assertEquals("Rusk", call("GET", "/api/distributors/$id/products", shop).ok()[0]["name"].asString())
-        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "111111")).ok(409)
+        call("POST", "/api/auth/register", body = mapOf("phone" to number, "pin" to "1111")).ok(409)
     }
 
     @Test
@@ -252,8 +252,15 @@ class ApiTest {
     }
 
     @Test
+    fun `a PIN must be exactly 4 digits`() {
+        for (pin in listOf("123", "12345", "12ab")) {
+            call("POST", "/api/auth/register", body = mapOf("phone" to phone(), "pin" to pin)).ok(400)
+        }
+    }
+
+    @Test
     fun `onboarding needs the admin key`() {
-        val body = mapOf("name" to "Fake", "phone" to phone(), "pin" to "222222")
+        val body = mapOf("name" to "Fake", "phone" to phone(), "pin" to "2222")
         call("POST", "/api/admin/distributors", body = body).ok(403)
         call("POST", "/api/admin/distributors", adminKey = "guess", body = body).ok(403)
     }

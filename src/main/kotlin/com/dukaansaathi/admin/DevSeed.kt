@@ -19,7 +19,7 @@ class DevSeed(
 ) : ApplicationRunner {
     override fun run(args: ApplicationArguments) {
         if (distributors.findByPhone(PHONE) != null) return
-        val id = onboarding.onboard("Vaishnavi Entp", PHONE, "123456")
+        val id = onboarding.onboard("Vaishnavi Entp", PHONE, "1234")
         fun item(code: String, name: String, size: String, left: Int? = null, offer: String? = null) =
             Product(id, code, name, size, if (left == null) Stock.IN else Stock.LOW, left, offer)
         products.saveAll(

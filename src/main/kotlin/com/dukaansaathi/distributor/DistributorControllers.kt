@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-data class JoinRequest(@field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String)
+data class JoinRequest(@field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String)
 data class JoinPinResponse(val pin: String)
 
 /** Shop side: my distributors, finding one by name and adding it with its PIN. */

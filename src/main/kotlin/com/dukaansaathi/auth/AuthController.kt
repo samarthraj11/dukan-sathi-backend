@@ -13,18 +13,18 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 const val PHONE = "[6-9][0-9]{9}"
-const val PIN = "[0-9]{6}"
+const val PIN = "[0-9]{4}"
 
 data class PhoneRequest(@field:Pattern(regexp = PHONE, message = "Enter a 10 digit mobile number") val phone: String)
 
 data class PinRequest(
     @field:Pattern(regexp = PHONE, message = "Enter a 10 digit mobile number") val phone: String,
-    @field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String,
+    @field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String,
 )
 
 data class RegisterRequest(
     @field:Pattern(regexp = PHONE, message = "Enter a 10 digit mobile number") val phone: String,
-    @field:Pattern(regexp = PIN, message = "PIN is 6 digits") val pin: String,
+    @field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String,
     @field:Size(max = 80) val shopName: String? = null,
 )
 
