@@ -29,7 +29,7 @@ class Containers {
 private const val ADMIN = "test-admin-key"
 
 /** Real HTTP layer, security and Postgres. Each test uses its own phone numbers. */
-@SpringBootTest(properties = ["dukaan.admin-key=$ADMIN"])
+@SpringBootTest(properties = ["dukaan.admin-key=$ADMIN", "dukaan.telegram-bot-token="])
 @AutoConfigureMockMvc
 @Import(Containers::class)
 class ApiTest {

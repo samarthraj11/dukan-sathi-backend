@@ -15,14 +15,39 @@ class OrderAlerts(private val telegram: TelegramClient, private val distributors
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "order-alerts").apply { isDaemon = true } }
 
     fun placed(distributorId: Long, text: String) {
-        if (!telegram.enabled) return
+        if (!telegram.enabled) {
+            log.info("Order alert skipped: no TELEGRAM_BOT_TOKEN is set")
+            return
+        }
         worker.execute {
             try {
-                val chat = distributors.findByIdOrNull(distributorId)?.telegramChatId ?: return@execute
-                telegram.send(chat, text)
+                val chat = distributors.findByIdOrNull(distributorId)?.telegramChatId
+                if (chat == null) {
+                    log.info("Order alert skipped: distributor {} has not linked Telegram", distributorId)
+                    return@execute
+                }
+                sendWithRetries(chat, text)
+                log.info("Order alert sent to distributor {}", distributorId)
             } catch (e: Exception) {
-                log.warn("Could not send the order alert: {}", e.message)
+                log.warn("Could not send the order alert", e)
             }
         }
+    }
+
+    // Telegram can be slow to answer or drop a connection now and then; a few tries make a missed alert rare.
+    private fun sendWithRetries(chat: Long, text: String) {
+        repeat(ATTEMPTS - 1) { attempt ->
+            try {
+                return telegram.send(chat, text)
+            } catch (e: Exception) {
+                log.warn("Order alert attempt {} failed ({}), trying again", attempt + 1, e.javaClass.simpleName)
+                Thread.sleep(1000L * (attempt + 1))
+            }
+        }
+        telegram.send(chat, text)
+    }
+
+    private companion object {
+        const val ATTEMPTS = 4
     }
 }
