@@ -21,6 +21,8 @@ class Distributor(
     var nextOrderNumber: Int = 1001,
     // Filled by the database; change it there to give out a new PIN.
     @Column(insertable = false, updatable = false) var joinPin: String? = null,
+    var telegramChatId: Long? = null,
+    var telegramLinkCode: String? = null,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 

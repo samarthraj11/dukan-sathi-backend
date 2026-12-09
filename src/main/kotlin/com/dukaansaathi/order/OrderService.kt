@@ -1,5 +1,8 @@
 package com.dukaansaathi.order
 
+import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.transaction.support.TransactionSynchronization
+import com.dukaansaathi.telegram.OrderAlerts
 import com.dukaansaathi.auth.UserRepository
 import com.dukaansaathi.catalogue.ProductRepository
 import com.dukaansaathi.catalogue.Stock
@@ -22,6 +25,7 @@ class OrderService(
     private val distributors: DistributorRepository,
     private val users: UserRepository,
     private val links: ShopLinkService,
+    private val alerts: OrderAlerts,
 ) {
     @Transactional
     fun place(shopId: Long, request: PlaceOrderRequest): OrderDetail {
@@ -50,7 +54,25 @@ class OrderService(
             },
         )
         events.save(OrderEvent(order.id!!, OrderStatus.PLACED, now))
+        val message = alertText(order, shopId, lines.map { (product, line) -> Triple(product.name, product.packSize, line) })
+        // Sent only once the order is really saved.
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCommit() = alerts.placed(order.distributorId, message)
+        })
         return detail(order)
+    }
+
+    private fun alertText(order: Order, shopId: Long, lines: List<Triple<String, String, OrderLineRequest>>): String {
+        val shop = users.findByIdOrNull(shopId)
+        val who = listOfNotNull(shop?.shopName?.takeIf { it.isNotBlank() }, shop?.phone).joinToString(", ")
+        val rows = lines.joinToString("\n") { (name, size, line) ->
+            "• $name $size: " + listOfNotNull(
+                line.peti.takeIf { it > 0 }?.let { "$it peti" },
+                line.bundle.takeIf { it > 0 }?.let { "$it bundle" },
+            ).joinToString(", ")
+        }
+        val pcs = lines.sumOf { (_, _, line) -> pieces(line.peti, line.bundle) }
+        return "New order #${order.number} from $who\n\n$rows\n\nTotal: $pcs pcs"
     }
 
     @Transactional(readOnly = true)

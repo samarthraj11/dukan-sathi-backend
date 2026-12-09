@@ -17,3 +17,5 @@ server:
 dukaan:
   # Key for onboarding distributors. Admin endpoints are off while this is empty.
   admin-key: ${ADMIN_KEY:}
+  # Bot token from Telegram's @BotFather. New orders are sent to distributors only while this is set.
+  telegram-bot-token: ${TELEGRAM_BOT_TOKEN:}

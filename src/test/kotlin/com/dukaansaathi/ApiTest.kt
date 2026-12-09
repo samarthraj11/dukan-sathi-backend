@@ -316,4 +316,14 @@ class ApiTest {
         call("POST", "/api/admin/distributors", body = body).ok(403)
         call("POST", "/api/admin/distributors", adminKey = "guess", body = body).ok(403)
     }
+
+    @Test
+    fun `orders still work when Telegram is off, and linking says it is off`() {
+        val seller = seller()
+        // The test server has no bot token. A chat on file is simply ignored.
+        jdbc.update("update distributors set telegram_chat_id = 42 where id = ?", seller.id)
+        call("POST", "/api/distributor/telegram/link", seller.token).ok(503)
+        call("POST", "/api/distributor/telegram/check", seller.token).ok(503)
+        call("POST", "/api/orders", approved(seller), orderBody(seller)).ok(201)
+    }
 }

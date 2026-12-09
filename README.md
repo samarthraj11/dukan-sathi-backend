@@ -86,6 +86,7 @@ There are no prices: they differ from shop to shop and are not built yet. Quanti
 | shop | `GET /api/orders`, `/api/orders/{id}` | My orders |
 | distributor | `GET /api/distributor/join-pin` | PIN to give shops |
 | distributor | `GET /api/distributor/shops` | Shops that added you |
+| distributor | `POST /api/distributor/telegram/link`, then `/check` | Connects a Telegram chat; new orders are sent there (needs `TELEGRAM_BOT_TOKEN`) |
 | distributor | `POST /api/distributor/shops/{shopId}/reset-code` | One-time 6-digit code for a shop that forgot its PIN (15 minutes, 5 tries) |
 | distributor | `POST /api/distributor/shops/{shopId}/reject` or `/approve` | Block or unblock a shop |
 | distributor | `GET`, `POST /api/distributor/products`, `PUT /{id}` | Products, stock, offers |
@@ -97,3 +98,11 @@ There are no prices: they differ from shop to shop and are not built yet. Quanti
 
 OTP (so anyone can register a number that is not theirs), request rate limits,
 per-shop prices, free-bundle offers, ledger and payments, push notifications.
+
+## Telegram order alerts
+
+1. In Telegram, message **@BotFather**, send `/newbot` and copy the token it gives you.
+2. Put it in `.env` as `TELEGRAM_BOT_TOKEN=...` and restart the backend.
+3. For each distributor run `scripts/distributor.py telegram`, open the link it prints on the phone that should get the orders, and press **Start**.
+
+After that every order a shop places is sent to that chat with the shop, the items and the total. A Telegram failure never stops an order.
