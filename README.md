@@ -106,3 +106,9 @@ per-shop prices, free-bundle offers, ledger and payments, push notifications.
 3. For each distributor run `scripts/distributor.py <their number> telegram`, open the link it prints on the phone that should get the orders, and press **Start**.
 
 After that every order a shop places is sent to that chat with the shop, the items and the total. A Telegram failure never stops an order.
+
+## Deploy
+
+The `Dockerfile` builds and starts the server, so any host that runs Docker works (Render, Cloud Run, Koyeb).
+On Render pick **Docker** as the language, leave the start command empty, and add `DATABASE_URL`,
+`DATABASE_USER`, `DATABASE_PASSWORD`, `ADMIN_KEY` and `TELEGRAM_BOT_TOKEN` under Environment.
