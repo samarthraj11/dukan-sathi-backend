@@ -56,6 +56,7 @@ class SecurityConfig(private val json: ObjectMapper) {
                 authorize("/api/auth/status", permitAll)
                 authorize("/api/auth/register", permitAll)
                 authorize("/api/auth/login", permitAll)
+                authorize("/api/auth/reset-pin", permitAll)
                 authorize("/api/admin/**", permitAll) // guarded by X-Admin-Key in the controller
                 authorize("/error", permitAll)
                 authorize("/api/distributor/**", hasRole(Role.DISTRIBUTOR.name))

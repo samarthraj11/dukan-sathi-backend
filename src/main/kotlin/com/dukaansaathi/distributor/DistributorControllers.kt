@@ -2,6 +2,7 @@ package com.dukaansaathi.distributor
 
 import com.dukaansaathi.auth.CurrentUser
 import com.dukaansaathi.auth.PIN
+import com.dukaansaathi.auth.PinResetService
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
 import org.springframework.http.HttpStatus
@@ -46,12 +47,17 @@ class JoinPinController(private val links: ShopLinkService) {
 /** Distributor side: the shops that added them. Rejecting one stops its orders. */
 @RestController
 @RequestMapping("/api/distributor/shops")
-class DistributorShopsController(private val links: ShopLinkService) {
+class DistributorShopsController(private val links: ShopLinkService, private val resets: PinResetService) {
     @GetMapping
     fun shops(
         @AuthenticationPrincipal caller: CurrentUser,
         @RequestParam(defaultValue = "ACTIVE") status: LinkStatus,
     ) = links.shops(caller.distributorId!!, status)
+
+    /** For a shop that forgot its PIN: read the code out to them. It works once, for 15 minutes. */
+    @PostMapping("/{shopId}/reset-code")
+    fun resetCode(@AuthenticationPrincipal caller: CurrentUser, @PathVariable shopId: Long) =
+        resets.issue(caller.distributorId!!, shopId)
 
     @PostMapping("/{shopId}/approve")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -258,6 +258,57 @@ class ApiTest {
         }
     }
 
+    private fun resetCode(seller: Seller, shopId: Long) =
+        call("POST", "/api/distributor/shops/$shopId/reset-code", seller.token).ok()["code"].asString()
+
+    private fun shopId(seller: Seller) = call("GET", "/api/distributor/shops", seller.token).ok()[0]["shopId"].asLong()
+
+    private fun reset(number: String, code: String, pin: String) =
+        call("POST", "/api/auth/reset-pin", body = mapOf("phone" to number, "code" to code, "pin" to pin))
+
+    @Test
+    fun `a distributor's code lets a shop that forgot its PIN choose a new one`() {
+        val seller = seller()
+        val number = phone()
+        val old = shop(number)
+        join(old, seller.id, joinPin(seller)).ok()
+        val code = resetCode(seller, shopId(seller))
+
+        val fresh = reset(number, code, "4321").ok()["token"].asString()
+
+        call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "1111")).ok(401)
+        call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "4321")).ok()
+        call("GET", "/api/me", fresh).ok()
+        call("GET", "/api/me", old).ok(401) // the old phone is logged out
+        reset(number, code, "5555").ok(403) // a code works once
+    }
+
+    @Test
+    fun `reset codes are limited, expire and need the right distributor`() {
+        val seller = seller()
+        val number = phone()
+        shop(number)
+        val stranger = seller()
+        val strangerShop = approved(stranger)
+        val strangerId = call("GET", "/api/distributor/shops", stranger.token).ok()[0]["shopId"].asLong()
+
+        // A distributor cannot issue a code for a shop that never added it.
+        call("POST", "/api/distributor/shops/$strangerId/reset-code", seller.token).ok(404)
+        call("POST", "/api/distributor/shops/$strangerId/reset-code", strangerShop).ok(403)
+
+        join(call("POST", "/api/auth/login", body = mapOf("phone" to number, "pin" to "1111")).ok()["token"].asString(), seller.id, joinPin(seller)).ok()
+        val code = resetCode(seller, shopId(seller))
+        val wrongCode = if (code == "000000") "111111" else "000000"
+        repeat(5) { reset(number, wrongCode, "4321").ok(403) }
+        reset(number, code, "4321").ok(403) // five misses cancel the code
+
+        val again = resetCode(seller, shopId(seller))
+        jdbc.update("update users set reset_expires_at = now() - interval '1 minute' where phone = ?", number)
+        reset(number, again, "4321").ok(403) // expired
+        reset(phone(), again, "4321").ok(403) // unknown number gets the same answer
+        call("POST", "/api/auth/reset-pin", body = mapOf("phone" to number, "code" to "12", "pin" to "4321")).ok(400)
+    }
+
     @Test
     fun `onboarding needs the admin key`() {
         val body = mapOf("name" to "Fake", "phone" to phone(), "pin" to "2222")

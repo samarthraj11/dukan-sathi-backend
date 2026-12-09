@@ -28,6 +28,12 @@ data class RegisterRequest(
     @field:Size(max = 80) val shopName: String? = null,
 )
 
+data class ResetPinRequest(
+    @field:Pattern(regexp = PHONE, message = "Enter a 10 digit mobile number") val phone: String,
+    @field:Pattern(regexp = "[0-9]{6}", message = "The code is 6 digits") val code: String,
+    @field:Pattern(regexp = PIN, message = "PIN is 4 digits") val pin: String,
+)
+
 data class StatusResponse(val registered: Boolean)
 data class UserResponse(val id: Long, val phone: String, val role: Role, val shopName: String?, val distributorId: Long?)
 data class AuthResponse(val token: String, val user: UserResponse)
@@ -37,7 +43,7 @@ private fun SignedIn.toResponse() = AuthResponse(token, user.toResponse())
 
 @RestController
 @RequestMapping("/api/auth")
-class AuthController(private val auth: AuthService) {
+class AuthController(private val auth: AuthService, private val resets: PinResetService) {
     @PostMapping("/status")
     fun status(@Valid @RequestBody body: PhoneRequest) = StatusResponse(auth.isRegistered(body.phone))
 
@@ -48,6 +54,10 @@ class AuthController(private val auth: AuthService) {
 
     @PostMapping("/login")
     fun login(@Valid @RequestBody body: PinRequest) = auth.login(body.phone, body.pin).toResponse()
+
+    /** Sets a new PIN with the code a distributor gave, and signs in. */
+    @PostMapping("/reset-pin")
+    fun resetPin(@Valid @RequestBody body: ResetPinRequest) = resets.reset(body.phone, body.code, body.pin).toResponse()
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)

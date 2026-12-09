@@ -27,6 +27,9 @@ class User(
     var lockedUntil: Instant? = null,
     var joinFailedAttempts: Int = 0,
     var joinLockedUntil: Instant? = null,
+    var resetCodeHash: String? = null,
+    var resetExpiresAt: Instant? = null,
+    var resetFailedAttempts: Int = 0,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
@@ -51,4 +54,6 @@ interface UserRepository : JpaRepository<User, Long> {
     fun lockById(id: Long): User?
 }
 
-interface SessionRepository : JpaRepository<Session, String>
+interface SessionRepository : JpaRepository<Session, String> {
+    fun deleteByUserId(userId: Long)
+}

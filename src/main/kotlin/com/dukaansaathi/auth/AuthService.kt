@@ -90,7 +90,7 @@ class AuthService(
 
     private fun wrongPin() = ApiException(HttpStatus.UNAUTHORIZED, "wrong_pin", "Wrong number or PIN")
 
-    private fun newSession(user: User): String {
+    fun newSession(user: User): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
         sessions.save(Session(sha256(token), user.id!!, Instant.now().plus(SESSION_LIFE)))
