@@ -27,7 +27,7 @@ class MyDistributorsController(private val links: ShopLinkService) {
     fun mine(@AuthenticationPrincipal caller: CurrentUser) = links.mine(caller.id)
 
     @GetMapping("/search")
-    fun search(@AuthenticationPrincipal caller: CurrentUser, @RequestParam name: String) = links.search(caller.id, name)
+    fun search(@AuthenticationPrincipal caller: CurrentUser, @RequestParam(defaultValue = "") name: String) = links.search(caller.id, name)
 
     @PostMapping("/{distributorId}/join")
     fun join(

@@ -247,9 +247,13 @@ class ApiTest {
     }
 
     @Test
-    fun `search needs at least two letters`() {
-        seller()
-        assertEquals(0, call("GET", "/api/distributors/search?name=T", shop()).ok().size())
+    fun `an empty search lists every distributor and a name narrows it`() {
+        val seller = seller()
+        val shop = shop()
+        val all = call("GET", "/api/distributors/search", shop).ok()
+        assertEquals(true, (0 until all.size()).any { all[it]["id"].asLong() == seller.id })
+        val few = call("GET", "/api/distributors/search?name=zzzz-nobody", shop).ok()
+        assertEquals(0, few.size())
     }
 
     @Test

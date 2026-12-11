@@ -15,8 +15,6 @@ data class MyDistributor(val id: Long, val name: String, val phone: String, val 
 data class FoundDistributor(val id: Long, val name: String, val phoneEnding: String, val added: Boolean)
 data class LinkedShop(val shopId: Long, val shopName: String?, val phone: String, val status: LinkStatus)
 
-private const val MIN_SEARCH = 2
-
 @Service
 class ShopLinkService(
     private val distributors: DistributorRepository,
@@ -32,10 +30,10 @@ class ShopLinkService(
 
     @Transactional(readOnly = true)
     fun search(shopId: Long, name: String): List<FoundDistributor> {
+        // An empty search lists every distributor, so the shop can scroll and pick.
         val query = name.trim()
-        if (query.length < MIN_SEARCH) return emptyList()
         val added = links.findByShopIdOrderById(shopId).filter { it.status == LinkStatus.ACTIVE }.map { it.distributorId }.toSet()
-        return distributors.findTop20ByNameContainingIgnoreCaseOrderByName(query)
+        return distributors.findTop200ByNameContainingIgnoreCaseOrderByName(query)
             .map { FoundDistributor(it.id!!, it.name, it.phone.takeLast(4), it.id in added) }
     }
 
