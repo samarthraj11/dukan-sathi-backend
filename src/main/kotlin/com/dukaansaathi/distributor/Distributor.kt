@@ -43,6 +43,8 @@ class ShopLink(
 interface DistributorRepository : JpaRepository<Distributor, Long> {
     fun findByPhone(phone: String): Distributor?
     fun findByAutoAddTrue(): List<Distributor>
+    fun findByTelegramLinkCode(code: String): Distributor?
+    fun findFirstByTelegramChatId(chatId: Long): Distributor?
     fun findTop200ByNameContainingIgnoreCaseOrderByName(name: String): List<Distributor>
 
     /** Locks the distributor so two orders can never get the same number. */

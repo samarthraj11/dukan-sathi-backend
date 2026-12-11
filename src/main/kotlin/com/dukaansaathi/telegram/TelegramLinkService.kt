@@ -2,6 +2,7 @@ package com.dukaansaathi.telegram
 
 import com.dukaansaathi.common.ApiException
 import com.dukaansaathi.common.notFound
+import com.dukaansaathi.distributor.Distributor
 import com.dukaansaathi.distributor.DistributorRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
@@ -46,12 +47,26 @@ class TelegramLinkService(private val telegram: TelegramClient, private val dist
     fun check(distributorId: Long): TelegramStatus {
         requireBot()
         val distributor = distributors.findByIdOrNull(distributorId) ?: throw notFound("Distributor")
+        // With a webhook Telegram tells us about Start itself; without one (on a laptop) we look for it.
+        if (telegram.webhookOn) return TelegramStatus(distributor.telegramChatId != null)
         val code = distributor.telegramLinkCode ?: return TelegramStatus(distributor.telegramChatId != null)
         val found = telegram.messages().lastOrNull { it.text.trim() == "/start $code" } ?: return TelegramStatus(distributor.telegramChatId != null)
-        distributor.telegramChatId = found.chatId
-        distributor.telegramLinkCode = null
-        telegram.send(found.chatId, "Done. New orders for ${distributor.name} will be sent here.")
+        attach(distributor, found.chatId)
         return TelegramStatus(true)
+    }
+
+    /** The chat that pressed Start with this code now gets the distributor's orders. */
+    @Transactional
+    fun attach(code: String, chatId: Long): Boolean {
+        val distributor = distributors.findByTelegramLinkCode(code) ?: return false
+        attach(distributor, chatId)
+        return true
+    }
+
+    private fun attach(distributor: Distributor, chatId: Long) {
+        distributor.telegramChatId = chatId
+        distributor.telegramLinkCode = null
+        telegram.send(chatId, "Done. New orders for ${distributor.name} will be sent here, with buttons to update each order.")
     }
 }
 

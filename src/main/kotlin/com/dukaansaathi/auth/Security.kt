@@ -54,6 +54,7 @@ class SecurityConfig(private val json: ObjectMapper) {
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
                 authorize("/api/health", permitAll)
+                authorize("/api/telegram/webhook", permitAll) // guarded by Telegram's secret header
                 authorize("/privacy", permitAll)
                 authorize("/delete-account", permitAll)
                 authorize("/api/auth/status", permitAll)

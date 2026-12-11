@@ -18,6 +18,11 @@ import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.mockito.Mockito
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import com.dukaansaathi.order.OrderStatus
+import com.dukaansaathi.telegram.OrderButtons
+import com.dukaansaathi.telegram.TelegramClient
 
 @TestConfiguration(proxyBeanMethods = false)
 class Containers {
@@ -36,6 +41,9 @@ class ApiTest {
     @Autowired lateinit var mvc: MockMvc
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var jdbc: JdbcTemplate
+
+    // Telegram itself is never called in tests; with this stand-in, "enabled" is false unless a test turns it on.
+    @MockitoBean lateinit var telegram: TelegramClient
 
     private class Reply(val status: Int, val body: JsonNode)
 
@@ -370,5 +378,81 @@ class ApiTest {
         call("POST", "/api/distributor/telegram/link", seller.token).ok(503)
         call("POST", "/api/distributor/telegram/check", seller.token).ok(503)
         call("POST", "/api/orders", approved(seller), orderBody(seller)).ok(201)
+    }
+
+    private fun webhook(update: Map<String, Any>, secret: String? = "s3cret"): Int {
+        val builder = request(HttpMethod.POST, "/api/telegram/webhook").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(update))
+        secret?.let { builder.header("X-Telegram-Bot-Api-Secret-Token", it) }
+        return mvc.perform(builder).andReturn().response.status
+    }
+
+    private fun tap(chat: Long, data: String, text: String = "New order #1001\n\nStatus: Placed") = mapOf(
+        "callback_query" to mapOf(
+            "id" to "cb1",
+            "data" to data,
+            "message" to mapOf("message_id" to 7, "text" to text, "chat" to mapOf("id" to chat)),
+        ),
+    )
+
+    private var nextChat = 1_000_000L + System.nanoTime() % 1_000_000
+    private fun chat() = nextChat++
+
+    private fun telegramOn() {
+        Mockito.`when`(telegram.enabled).thenReturn(true)
+        Mockito.`when`(telegram.webhookSecret).thenReturn("s3cret")
+    }
+
+    @Test
+    fun `a distributor moves an order by tapping buttons in Telegram`() {
+        telegramOn()
+        val chat = chat()
+        val seller = seller()
+        val shop = approved(seller)
+        val id = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)["order"]["id"].asLong()
+        jdbc.update("update distributors set telegram_chat_id = $chat where id = ?", seller.id)
+
+        assertEquals(200, webhook(tap(chat, "o:$id:CONFIRMED")))
+        assertEquals("CONFIRMED", call("GET", "/api/orders/$id", shop).ok()["order"]["status"].asString())
+        Mockito.verify(telegram).edit(chat, 7, "New order #1001\n\nStatus: Confirmed", OrderButtons.after(id, OrderStatus.CONFIRMED))
+        Mockito.verify(telegram).answer("cb1", "Marked confirmed")
+
+        // A button for a step that is no longer allowed changes nothing.
+        Mockito.clearInvocations(telegram)
+        assertEquals(200, webhook(tap(chat, "o:$id:PLACED")))
+        assertEquals("CONFIRMED", call("GET", "/api/orders/$id", shop).ok()["order"]["status"].asString())
+        Mockito.verify(telegram).answer("cb1", "This order cannot move to that step now")
+    }
+
+    @Test
+    fun `telegram buttons only work from the linked chat and with the right secret`() {
+        telegramOn()
+        val chat = chat()
+        val otherChat = chat()
+        val seller = seller()
+        val other = seller()
+        val shop = approved(seller)
+        val id = call("POST", "/api/orders", shop, orderBody(seller)).ok(201)["order"]["id"].asLong()
+        jdbc.update("update distributors set telegram_chat_id = $chat where id = ?", seller.id)
+        jdbc.update("update distributors set telegram_chat_id = $otherChat where id = ?", other.id)
+
+        // Another distributor's chat cannot touch this order, and an unknown chat cannot either.
+        assertEquals(200, webhook(tap(otherChat, "o:$id:CONFIRMED")))
+        assertEquals(200, webhook(tap(chat() + 5000, "o:$id:CONFIRMED")))
+        assertEquals("PLACED", call("GET", "/api/orders/$id", shop).ok()["order"]["status"].asString())
+        // Not from Telegram: refused outright.
+        assertEquals(403, webhook(tap(chat, "o:$id:CONFIRMED"), secret = null))
+        assertEquals(403, webhook(tap(chat, "o:$id:CONFIRMED"), secret = "guess"))
+        assertEquals("PLACED", call("GET", "/api/orders/$id", shop).ok()["order"]["status"].asString())
+    }
+
+    @Test
+    fun `pressing Start with the link code connects the chat`() {
+        telegramOn()
+        val chat = chat()
+        val seller = seller()
+        jdbc.update("update distributors set telegram_link_code = 'abc123' where id = ?", seller.id)
+        assertEquals(200, webhook(mapOf("message" to mapOf("text" to "/start abc123", "chat" to mapOf("id" to chat)))))
+        assertEquals(chat, jdbc.queryForObject("select telegram_chat_id from distributors where id = ?", Long::class.java, seller.id))
+        assertEquals(null, jdbc.queryForObject("select telegram_link_code from distributors where id = ?", String::class.java, seller.id))
     }
 }

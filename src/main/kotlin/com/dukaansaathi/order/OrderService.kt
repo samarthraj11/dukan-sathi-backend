@@ -3,6 +3,8 @@ package com.dukaansaathi.order
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionSynchronization
 import com.dukaansaathi.telegram.OrderAlerts
+import com.dukaansaathi.telegram.OrderButtons
+import com.dukaansaathi.telegram.STATUS_MARK
 import com.dukaansaathi.auth.UserRepository
 import com.dukaansaathi.catalogue.ProductRepository
 import com.dukaansaathi.catalogue.Stock
@@ -57,7 +59,7 @@ class OrderService(
         val message = alertText(order, shopId, lines.map { (product, line) -> Triple(product.name, product.packSize, line) })
         // Sent only once the order is really saved.
         TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
-            override fun afterCommit() = alerts.placed(order.distributorId, message)
+            override fun afterCommit() = alerts.placed(order.distributorId, order.id!!, message)
         })
         return detail(order)
     }
@@ -72,7 +74,7 @@ class OrderService(
             ).joinToString(", ")
         }
         val pcs = lines.sumOf { (_, _, line) -> pieces(line.peti, line.bundle) }
-        return "New order #${order.number} from $who\n\n$rows\n\nTotal: $pcs pcs"
+        return "New order #${order.number} from $who\n\n$rows\n\nTotal: $pcs pcs\n\n$STATUS_MARK${OrderButtons.label(OrderStatus.PLACED)}"
     }
 
     @Transactional(readOnly = true)

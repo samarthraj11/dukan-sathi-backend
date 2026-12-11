@@ -107,6 +107,17 @@ per-shop prices, free-bundle offers, ledger and payments, push notifications.
 
 After that every order a shop places is sent to that chat with the shop, the items and the total. A Telegram failure never stops an order.
 
+### Updating orders from Telegram
+
+Each alert has buttons under it: **Confirm** or **Reject**, then **Packed**, **On the way**, **Delivered**.
+Tapping one moves the order (same rules as `POST /api/distributor/orders/{id}/status`), rewrites the message
+with the new status and shows only the next buttons. Only the chat linked to that distributor can change its orders.
+
+Telegram sends the taps (and the **Start** press when linking) to `POST /api/telegram/webhook`. The server registers
+that address with Telegram on every start, using `PUBLIC_URL`, or `RENDER_EXTERNAL_URL` which Render sets by itself.
+On a laptop neither is set, so the webhook is not registered, buttons do not work there and linking falls back to polling.
+Only one server should have a public address for a bot: Telegram sends taps to the last one that registered.
+
 ## Deploy
 
 The `Dockerfile` builds and starts the server, so any host that runs Docker works (Render, Cloud Run, Koyeb).
