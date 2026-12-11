@@ -4,6 +4,9 @@ import com.dukaansaathi.common.ApiException
 import com.dukaansaathi.common.conflict
 import com.dukaansaathi.common.notFound
 import com.dukaansaathi.distributor.DistributorRepository
+import com.dukaansaathi.distributor.LinkStatus
+import com.dukaansaathi.distributor.ShopLink
+import com.dukaansaathi.distributor.ShopLinkRepository
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -25,6 +28,7 @@ data class SignedIn(val token: String, val user: User)
 class AuthService(
     private val users: UserRepository,
     private val distributors: DistributorRepository,
+    private val links: ShopLinkRepository,
     private val sessions: SessionRepository,
     private val encoder: PasswordEncoder,
 ) {
@@ -41,6 +45,8 @@ class AuthService(
             throw conflict("distributor_number", "This is a distributor's number. Contact us to log in.")
         }
         val user = users.save(User(phone, hash(pin), Role.SHOP, shopName?.trim()?.ifEmpty { null }))
+        // The default distributor is there from the first screen, without typing its PIN.
+        distributors.findByAutoAddTrue().forEach { links.save(ShopLink(user.id!!, it.id!!, LinkStatus.ACTIVE)) }
         return SignedIn(newSession(user), user)
     }
 

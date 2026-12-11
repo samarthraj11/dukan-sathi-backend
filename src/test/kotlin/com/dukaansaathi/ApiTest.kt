@@ -311,6 +311,21 @@ class ApiTest {
     }
 
     @Test
+    fun `a new shop gets the default distributor without a PIN`() {
+        val seller = seller()
+        jdbc.update("update distributors set auto_add = true where id = ?", seller.id)
+        try {
+            val shop = shop()
+            val mine = call("GET", "/api/distributors", shop).ok()
+            assertEquals(seller.id, mine[0]["id"].asLong())
+            assertEquals("ACTIVE", mine[0]["status"].asString())
+            call("GET", "/api/distributors/${seller.id}/products", shop).ok()
+        } finally {
+            jdbc.update("update distributors set auto_add = false where id = ?", seller.id)
+        }
+    }
+
+    @Test
     fun `the privacy and deletion pages are public`() {
         for (path in listOf("/privacy", "/delete-account")) {
             val response = mvc.perform(request(HttpMethod.GET, path)).andReturn().response

@@ -23,6 +23,8 @@ class Distributor(
     @Column(insertable = false, updatable = false) var joinPin: String? = null,
     var telegramChatId: Long? = null,
     var telegramLinkCode: String? = null,
+    // Added to every new shop automatically.
+    var autoAdd: Boolean = false,
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) var id: Long? = null,
 )
 
@@ -40,6 +42,7 @@ class ShopLink(
 
 interface DistributorRepository : JpaRepository<Distributor, Long> {
     fun findByPhone(phone: String): Distributor?
+    fun findByAutoAddTrue(): List<Distributor>
     fun findTop20ByNameContainingIgnoreCaseOrderByName(name: String): List<Distributor>
 
     /** Locks the distributor so two orders can never get the same number. */

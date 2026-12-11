@@ -124,3 +124,8 @@ That call also touches the database, which stops a free Supabase project from pa
 The Play Store needs two public pages. The backend serves them: `/privacy` and `/delete-account`
 (for example `https://dukan-sathi-backend.onrender.com/privacy`). Both end with a contact email, which is set
 in `LegalPages.kt`. If the app starts collecting anything new, update that file too.
+
+## Default distributor
+
+A distributor with `auto_add = true` (a column in the `distributors` table) is added to every new shop when it signs up,
+with no join PIN. It is Vaishnavi Entp today. Shops that signed up earlier are not changed: add them by hand in `shop_distributors`.
